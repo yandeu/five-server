@@ -45,6 +45,7 @@ import type { Report } from 'html-validate'
 // middleware
 import explorer, { htmlPath } from './middleware/explorer' // const serveIndex = require('serve-index')
 import { findIndex } from './middleware/findIndex'
+import { denyLinksOutsideRoot } from './middleware/denyLinksOutsideRoot'
 import { injectCode } from './middleware/injectCode'
 import { fallbackFile } from './middleware/fallbackFile'
 import { preview } from './middleware/preview'
@@ -391,6 +392,9 @@ export default class LiveServer {
       // make sure ROUTE has a leading slash
       if (R.indexOf('/') !== 0) R = `/${R}`
 
+      // don't follow links that point outside of the mount path
+      app.use(R, denyLinksOutsideRoot(mountPath))
+
       // inject code to html and php files
       app.use(R, injectCode(mountPath, baseURL, PHP, injectBody || false))
 
@@ -427,6 +431,9 @@ export default class LiveServer {
       app.use(ROUTE, proxyMiddleware(proxyOpts, baseURL, injectBody || false))
       if (this.logLevel >= 1) message.log(`Mapping "${ROUTE}" to "${TARGET}"`)
     }
+
+    // don't follow links that point outside of the root
+    app.use(denyLinksOutsideRoot(root))
 
     // find index file and modify req.url
     app.use(findIndex(root, withExtension, ['html', 'php']))

@@ -34,6 +34,36 @@ export const isPathInside = (filePath: string, rootDir: string): boolean => {
   return !climbsOut && !path.isAbsolute(rel)
 }
 
+/**
+ * Like isPathInside, but follows symlinks and Windows junctions on both paths.
+ * A path that does not exist is checked through its closest existing parent folder,
+ * so "/link/missing.txt" is still rejected when "/link" points outside of the root.
+ */
+export const isRealPathInside = (filePath: string, rootDir: string): boolean => {
+  if (!isPathInside(filePath, rootDir)) return false
+
+  let realRoot: string
+  try {
+    realRoot = fs.realpathSync(rootDir)
+  } catch {
+    // without a root folder there is nothing a link could expose
+    return true
+  }
+
+  let current = path.resolve(filePath)
+  while (!fs.existsSync(current)) {
+    const parent = path.dirname(current)
+    if (parent === current) return false
+    current = parent
+  }
+
+  try {
+    return isPathInside(fs.realpathSync(current), realRoot)
+  } catch {
+    return false
+  }
+}
+
 export const defaultPHPPath = (is_ci: boolean = false) => {
   // is_ci is for macos on github actions for shivammathur/setup-php@v2
   // (https://github.com/marketplace/actions/setup-php-action)
