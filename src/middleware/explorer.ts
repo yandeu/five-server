@@ -362,7 +362,7 @@ export function htmlPath(dir, baseURL) {
 
     let link = escapeHtml(baseURL + parts.slice(0, i + 1).join('/'))
     // remove double slashes, except after a :
-    link = link.replace(/(?<![:])\/+/, '/')
+    link = link.replace(/(?<![:])\/+/g, '/')
 
     if (part) {
       parts[i] = encodeURIComponent(part)
